@@ -1,0 +1,7 @@
+# Секреты прошивки
+firmware/config.h
+
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
