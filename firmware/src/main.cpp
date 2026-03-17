@@ -7,7 +7,9 @@
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <NimBLEDevice.h>
-#include "config.h"
+#include <esp_bt.h>
+#include <esp_bt_main.h>
+#include "../config.h"
 #include "TuyaBLEDevice.h"
 #include "TuyaBLESimpleLock.h"
 #include "TuyaDeviceCredentials.h"
@@ -122,8 +124,8 @@ void connectLock() {
     lockConnected = false;
   });
   lock->setOnReceivedDataPointCallback([](TuyaBLEDevice* dev, const TuyaDataPoint& dp) {
-    if (dp.id() == 47) publishLockState(!dp.boolean());
-    if (dp.id() == 9) publishBattery(dp.enumeration());
+    if (dp.dp() == 47) publishLockState(!dp.boolean());
+    if (dp.dp() == 9) publishBattery(dp.enumeration());
   });
   lock->connect();
 }
@@ -133,6 +135,11 @@ void setup() {
   delay(1000);
   Serial.println("\nSmart Lock Bridge");
 
+  // Важно: инициализируем BLE ДО Wi‑Fi, иначе на некоторых core 3.x
+  // BT-контроллер оказывается уже в "неправильном" состоянии и NimBLE падает с INVALID_STATE.
+  esp_bt_controller_mem_release(ESP_BT_MODE_CLASSIC_BT);
+  NimBLEDevice::init("");
+
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   while (WiFi.status() != WL_CONNECTED) {
@@ -140,8 +147,6 @@ void setup() {
     Serial.print(".");
   }
   Serial.println("\nWiFi OK");
-
-  NimBLEDevice::init("");
   connectMQTT();
   connectLock();
 }
